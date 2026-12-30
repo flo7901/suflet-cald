@@ -43,4 +43,8 @@ assert.deepEqual(cmd('Caută Brașov'), { cmd: 'search', q: 'Brașov' });
 assert.deepEqual(cmd('Oprește traseul'), { cmd: 'stop' });
 assert.deepEqual(cmd('oprește aplicația.'), { cmd: 'off' });
 assert.deepEqual(cmd('harta'), { cmd: 'map' });
+assert.deepEqual(cmd('Arată satelitul'), { cmd: 'look', set: { sat: true, d3: false } });
+assert.deepEqual(cmd('harta 3D'), { cmd: 'look', set: { sat: false, d3: true } });
+assert.deepEqual(cmd('satelit 3 D'), { cmd: 'look', set: { sat: true, d3: true } });
+assert.equal(cmd('Caută Satelit Residence').cmd, 'search');
 console.log('Toate testele au trecut');

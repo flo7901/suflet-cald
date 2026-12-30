@@ -1,6 +1,6 @@
 // Păstrează local doar fișierele aplicației. Hărțile, căutarea și traseele au nevoie de internet.
-const CACHE = 'drum-lin-v1';
-const FILES = ['./', 'app.js', 'core.js', 'style.css', 'manifest.json', 'icon-192.png', 'vendor/leaflet.js', 'vendor/leaflet.css'];
+const CACHE = 'drum-lin-v2';
+const FILES = ['./', 'app.js', 'core.js', 'map.js', 'style.css', 'manifest.json', 'icon-192.png', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();

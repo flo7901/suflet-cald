@@ -1,11 +1,12 @@
 import { dist, project, buildRoute, remaining, nextStep, threshold, fmtDist, sayDist, fmtTime, parseCommand, POI } from './core.js';
+import { createMap } from './map.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 // ---------- Date păstrate doar pe acest telefon ----------
 const KEY = 'drumlin';
-const DB = Object.assign({ home: null, work: null, places: [], history: [], custom: [], hidden: [], voice: true, awake: true, night: false }, load());
+const DB = Object.assign({ home: null, work: null, places: [], history: [], custom: [], hidden: [], voice: true, awake: true, night: false, sat: false, d3: false }, load());
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch { toast('Nu pot salva datele pe acest telefon.'); } }
 
@@ -64,42 +65,39 @@ function onPos(p) {
   $('gps').textContent = `GPS pornit · ±${Math.round(acc)} m`;
   $('speed').hidden = false; $('speed').firstChild.textContent = Math.round(speed * 3.6);
   if (map) {
-    if (!me) me = L.marker(ll, { icon: L.divIcon({ className: 'me', html: '<i></i>', iconSize: [24, 24] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
-    me.setLatLng(ll);
-    const i = me.getElement()?.querySelector('i');
-    if (i) { i.hidden = head === null; i.style.transform = `rotate(${head || 0}deg)`; }
+    map.setMe(ll, head);
     if (S.follow && (S.nav || !S.routes.length)) follow();
   }
   if (S.nav) navigate();
 }
 
 // ---------- Hartă ----------
-let map, me, lines = [], pins = [];
+let map;
 function initMap() {
-  if (map) return map.invalidateSize();
-  map = L.map('map', { zoomControl: false }).setView(S.pos?.ll || [50, 15], S.pos ? 16 : 4);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
-  map.on('dragstart', () => S.follow = false);
-  map.on('contextmenu', e => {
-    if (S.nav) return;
-    choose({ name: 'Punct pe hartă', sub: `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`, ll: [e.latlng.lat, e.latlng.lng] });
-  });
+  if (map) return map.resize();
+  try {
+    map = createMap($('map'), S.pos?.ll, {
+      drag: () => S.follow = false,
+      pick: i => { if (!S.nav) { S.pick = i; draw(); panel(); } },
+      hold: ll => { if (!S.nav) choose({ name: 'Punct pe hartă', sub: ll.map(n => n.toFixed(5)).join(', '), ll }); }
+    });
+    map.setView(DB); if (S.pos) map.setMe(S.pos.ll, S.pos.head);
+  } catch { map = null; toast('Acest browser nu poate afișa harta (lipsește WebGL). Actualizează browserul.', 8000); }
 }
-function follow() { map.setView(S.pos.ll, S.nav ? Math.max(map.getZoom(), 16) : map.getZoom() < 10 ? 16 : map.getZoom(), { animate: false }); }
-
+function follow() { const z = map.zoom(); map.follow(S.pos.ll, { nav: S.nav, head: S.pos.head, zoom: S.nav ? Math.max(z, 16) : z < 10 ? 16 : z }); }
 function draw(fit) {
   if (!map) return;
-  [...lines, ...pins].forEach(l => l.remove()); lines = []; pins = [];
-  const order = S.routes.map((_, i) => i).sort((a, b) => (a === S.pick) - (b === S.pick));
-  for (const i of order) {
-    if (S.nav && i !== S.pick) continue;
-    const on = i === S.pick;
-    lines.push(L.polyline(S.routes[i].line, { color: on ? '#1a73e8' : '#7c8aa0', weight: on ? 8 : 6, opacity: on ? .9 : .7 })
-      .on('click', () => { if (!S.nav) { S.pick = i; draw(); panel(); } }).addTo(map));
-  }
-  for (const [p, icon] of [[S.via, '📍'], [S.dest, '🏁']])
-    if (p) pins.push(L.marker(p.ll, { icon: L.divIcon({ className: 'pin', html: icon, iconSize: [32, 32], iconAnchor: [16, 30] }) }).addTo(map));
-  if (fit && S.routes.length) map.fitBounds(L.latLngBounds(S.routes[S.pick].line), { paddingTopLeft: [30, 60], paddingBottomRight: [80, innerHeight * .45] });
+  const list = S.routes.map((r, i) => ({ i, line: r.line, on: i === S.pick })).filter(r => r.on || !S.nav).sort((a, b) => a.on - b.on);
+  map.draw(list, [[S.via, '📍'], [S.dest, '🏁']].filter(([p]) => p).map(([p, icon]) => [p.ll, icon]));
+  if (fit && S.routes.length) map.fit(S.routes[S.pick].line);
+}
+function setLook(o) {
+  Object.assign(DB, o); save(); map?.setView(DB);
+  document.querySelectorAll('#looks [data-look]').forEach(b => b.setAttribute('aria-pressed', b.dataset.look === (DB.sat ? 'sat' : 'map') + (DB.d3 ? '3' : '')));
+}
+function street(ll) {
+  if (!ll) return toast('Aștept poziția GPS. Încearcă din nou imediat.');
+  openWeb(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll.map(n => n.toFixed(6)).join(',')}`);
 }
 
 // ---------- Servicii online ----------
@@ -248,12 +246,12 @@ function panel(msg, retry) {
   if (msg) { el.innerHTML = `<h3>${esc(S.dest?.name)}</h3><p>${esc(msg)}</p><div class="row">${retry ? '<button class="main" data-a="retry">Încearcă din nou</button>' : ''}${close}</div>`; return; }
   el.innerHTML = `<h3>${esc(S.dest.name)}</h3><p>${S.via ? 'Cu oprire la ' + esc(S.via.name) : esc(S.dest.sub)}</p>` +
     S.routes.map((x, i) => `<div class="item ${i === S.pick ? 'on' : ''}"><button data-r="${i}"><b>${fmtTime(x.duration)} · ${fmtDist(x.distance)}</b><small>${esc(x.summary || 'Traseul ' + (i + 1))}</small></button></div>`).join('') +
-    `<div class="row"><button class="main" data-a="go">Pornește</button><button class="sub" data-a="save">Salvează</button>${close}</div>`;
+    `<div class="row"><button class="main" data-a="go">Pornește</button><button class="sub" data-a="save">Salvează</button><button class="sub" data-a="street">Vezi locul</button>${close}</div>`;
 }
 $('panel').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.r) { S.pick = +b.dataset.r; draw(true); return panel(); }
-  ({ go: begin, stop: () => stopRoute(), retry: plan, save: () => {
+  ({ go: begin, stop: () => stopRoute(), retry: plan, street: () => street(S.dest.ll), save: () => {
     if (DB.places.some(p => dist(p.ll, S.dest.ll) < 30)) return toast('Locul este deja salvat.');
     DB.places.unshift({ name: S.dest.name, sub: S.dest.sub, ll: S.dest.ll }); save(); toast('Salvat în Locurile mele.');
   } })[b.dataset.a]?.();
@@ -281,7 +279,7 @@ function voice() {
 }
 function run(c) {
   if (!c) return;
-  ({ home: () => goSaved('home'), work: () => goSaved('work'), map: () => go('harta'), stop: () => stopRoute(), off: turnOff, alt: alternatives, history: () => go('istoric'),
+  ({ home: () => goSaved('home'), work: () => goSaved('work'), map: () => go('harta'), stop: () => stopRoute(), off: turnOff, look: () => { setLook(c.set); go('harta'); }, alt: alternatives, history: () => go('istoric'),
     poi: () => showPoi(c.id), search: () => search(c.q) })[c.cmd]();
 }
 
@@ -351,7 +349,7 @@ let viewToken = 0;
 function render() {
   const v = location.hash.slice(1), t = ++viewToken, isMap = v === 'harta';
   if (v !== 'cauta') { S.mode = null; query = ''; }
-  $('v-harta').hidden = !isMap; $('v-lista').hidden = !TITLES[v]; $('v-acasa').hidden = isMap || !!TITLES[v];
+  $('looks').hidden = true; $('v-harta').hidden = !isMap; $('v-lista').hidden = !TITLES[v]; $('v-acasa').hidden = isMap || !!TITLES[v];
   if (isMap) { initMap(); startGps(); draw(); if (S.nav && S.pos && S.follow) follow(); return; }
   if (!S.nav) stopGps();
   if (!TITLES[v]) return tiles();
@@ -441,11 +439,12 @@ const VIEWS = {
   ajutor(b) {
     b.innerHTML = `<h3>Cum pornești</h3><ol><li>Apasă <b>Caută</b> și scrie adresa.</li><li>Alege traseul și apasă <b>Pornește</b>.</li><li>Urmează vocea și săgețile.</li></ol>
       <p>Pe hartă poți ține apăsat pe orice loc ca să mergi acolo.</p>
-      <h3>Ce poți spune</h3><ul><li>„Du-mă acasă”, „Du-mă la serviciu”</li><li>„Caută Strada Lungă Brașov”</li><li>„Caută o benzinărie”</li><li>„Oprește traseul”</li></ul>
+      <h3>Imagini reale și 3D</h3><p>Pe hartă, apasă 🛰️ și alege: hartă, hartă 3D, satelit sau satelit 3D. În 3D, trage cu două degete în sus sau în jos ca să înclini harta și rotește-le ca să te uiți în jur. „Poze de pe stradă” deschide Google Street View. Imaginile nu sunt în direct: pot fi vechi de câțiva ani, iar satelitul și 3D-ul consumă mai mult internet.</p>
+      <h3>Ce poți spune</h3><ul><li>„Du-mă acasă”, „Du-mă la serviciu”</li><li>„Caută Strada Lungă Brașov”</li><li>„Caută o benzinărie”</li><li>„Arată satelitul”, „Harta 3D”</li><li>„Oprește traseul”</li></ul>
       <h3>Pune-o pe telefon</h3><p>Android: meniul Chrome ⋮, apoi „Adaugă la ecranul principal”. iPhone: în Safari, butonul Distribuie, apoi „Adaugă la ecranul principal”.</p>
       <h3>Bine de știut</h3><ul><li>Lasă aplicația deschisă, cu ecranul aprins. Dacă o ascunzi sau blochezi telefonul, indicațiile se opresc.</li><li>Nu arată traficul, radarele sau limitele de viteză.</li><li>Are nevoie de internet pentru hartă, căutare și trasee.</li><li>Timpii sunt estimări. Respectă mereu semnele de pe drum.</li><li>Dacă nu auzi vocea în română pe Android: Setări, caută „Text în vorbire” și instalează limba română.</li></ul>
-      <h3>Datele tale</h3><p>Adresele, istoricul și butoanele rămân doar pe acest telefon. Când cauți sau ceri un traseu, textul căutat și poziția necesară merg la serviciile publice OpenStreetMap: Nominatim, OSRM și Overpass. Comanda vocală este prelucrată de serviciul de voce al browserului.</p>
-      <h3>Despre</h3><p>Drum Lin folosește date de hartă © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contribuitorii OpenStreetMap</a> și biblioteca Leaflet.</p>`;
+      <h3>Datele tale</h3><p>Adresele, istoricul și butoanele rămân doar pe acest telefon. Când cauți sau ceri un traseu, textul căutat și poziția necesară merg la serviciile publice OpenStreetMap: Nominatim, OSRM și Overpass. Serverele care dau imaginile hărții văd zona la care te uiți, iar Google primește locul doar dacă deschizi pozele de pe stradă. Comanda vocală este prelucrată de serviciul de voce al browserului.</p>
+      <h3>Despre</h3><p>Drum Lin folosește date de hartă © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contribuitorii OpenStreetMap</a> și biblioteca MapLibre. Imaginile din satelit sunt de la Esri, clădirile 3D de la OpenFreeMap, iar relieful de la Mapzen.</p>`;
   }
 };
 
@@ -457,13 +456,20 @@ function clock() {
   $('clock').textContent = `${d.toLocaleDateString('ro-RO', { day: 'numeric', month: 'short' }).replace('.', '')} · ${hm(d)}` + (battery ? ` · 🔋${Math.round(battery.level * 100)}%` : '');
 }
 new ResizeObserver(() => document.body.style.setProperty('--ph', $('panel').offsetHeight + 'px')).observe($('panel'));
-function theme() { document.body.classList.toggle('night', DB.night); }
+function theme() { setLook({}); }
 $('back').onclick = () => { if (location.hash === '#drum' && poiId) { poiId = null; return render(); } go('acasa'); };
 $('active').onclick = () => go('harta');
 $('mHome').onclick = () => go('acasa');
 $('mFind').onclick = () => { query = ''; go('cauta'); };
 $('mVoice').onclick = voice;
-$('mCenter').onclick = () => { S.follow = true; startGps(); if (S.pos) { follow(); if (!S.nav) map.setZoom(16); } };
+$('mLook').onclick = () => $('looks').hidden = !$('looks').hidden;
+$('looks').onclick = e => {
+  const l = e.target.closest('button')?.dataset.look; if (!l) return;
+  $('looks').hidden = true;
+  if (l === 'street') return street(S.nav ? S.pos?.ll : S.dest?.ll || S.pos?.ll);
+  setLook({ sat: l.startsWith('sat'), d3: l.endsWith('3') });
+};
+$('mCenter').onclick = () => { S.follow = true; startGps(); if (S.pos) { follow(); } };
 theme(); render(); clock(); setInterval(clock, 10000);
 window.speechSynthesis?.getVoices();
 navigator.getBattery?.().then(b => { battery = b; clock(); b.addEventListener('levelchange', clock); }).catch(() => { });

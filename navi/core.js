@@ -146,6 +146,8 @@ export function parseCommand(said) {
   if (/^(opreste|inchide) aplicatia$/.test(t)) return { cmd: 'off' };
   if (/^(opreste|anuleaza|stop)( (traseul|navigatia|navigarea|ruta))?$/.test(t)) return { cmd: 'stop' };
   if (/^((deschide|arata) )?harta$/.test(t)) return { cmd: 'map' };
+  const look = t.match(/^(?:(?:arata(?:-mi)?|deschide|vreau) )?(?:(?:harta|imagini|vedere|vederea)(?: din| de| in)? ?)?(satelit(?:ul)?)?(?: ?(?:in )?(3 ?d|trei d))?$/);
+  if (look && (look[1] || look[2])) return { cmd: 'look', set: { sat: !!look[1], d3: !!look[2] } };
   if (/^(trasee )?alternative$/.test(t)) return { cmd: 'alt' };
   if (/^((deschide|arata) )?istoric(ul)?$/.test(t)) return { cmd: 'history' };
   const m = t.match(/^(?:(?:cauta(?:-mi)?|gaseste(?:-mi)?|du-?\s?ma|mergi|mergem|navigheaza|vreau)(?:\s+(?:la|spre|catre|pana la|pe|in|o|un))?\s+)?(.+)$/);
