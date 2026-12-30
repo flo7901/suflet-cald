@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Drum Lin</title>
+<meta name="description" content="Navigație GPS simplă, în limba română, cu butoane mari și comandă vocală.">
+<meta name="theme-color" content="#12305a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="v-acasa" class="view">
+  <header><h1><img src="icon-192.png" alt="">Drum Lin</h1><button id="active" hidden>▲ Traseu activ</button></header>
+  <div class="info"><span id="gps">GPS oprit</span><b id="clock"></b></div>
+  <nav id="tiles"></nav>
+</section>
+
+<section id="v-harta" class="view" hidden>
+  <div id="map"></div>
+  <div id="turn" hidden><span id="arrow"></span><div><b id="turnDist"></b><span id="turnText"></span></div></div>
+  <div class="side">
+    <button id="mHome" aria-label="Meniu">☰</button>
+    <button id="mFind" aria-label="Caută">🔍</button>
+    <button id="mCenter" aria-label="Centrează pe poziția mea">◎</button>
+    <button id="mVoice" aria-label="Comandă vocală">🎤</button>
+  </div>
+  <div id="speed" hidden><b>0</b>km/h</div>
+  <div id="panel" hidden></div>
+</section>
+
+<section id="v-lista" class="view" hidden>
+  <header><button id="back" aria-label="Înapoi">‹</button><h2 id="title"></h2></header>
+  <div id="body"></div>
+</section>
+
+<section id="off" hidden><p>Aplicația este oprită.<br>GPS-ul și vocea nu mai rulează.</p><button id="wake" class="main">Pornește din nou</button></section>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="vendor/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Drum Lin - Navigație",
+  "short_name": "Drum Lin",
+  "description": "Navigație GPS simplă, în limba română, cu butoane mari și comandă vocală.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c1e38",
+  "theme_color": "#12305a",
+  "lang": "ro",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
