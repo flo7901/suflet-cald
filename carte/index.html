@@ -12,10 +12,10 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{color-scheme:dark;background:radial-gradient(ellipse at 50% 38%,#7a5433,#3d2616 62%,#24150b) #3d2616;color:#fbeecb;font:17px/1.4 Kalam,"Comic Sans MS",cursive;display:flex;flex-direction:column;overflow:hidden}
-#scena{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;padding:12px;touch-action:pan-y}
-#muta{transition:transform .7s ease;filter:drop-shadow(0 14px 18px #0009)}
+#scena{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;padding:12px;touch-action:pinch-zoom;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#muta{transition:transform .5s ease}
 #muta>div{margin:auto}
-.foaie{background:var(--hartie);overflow:hidden}.foaie img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.foaie{background:var(--hartie);overflow:hidden;box-shadow:0 10px 16px -4px #0009}.foaie img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none;pointer-events:none}
 .tare{background:#4a0a10}
 nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 12px 14px}
 button,nav a{font:inherit;min-height:44px;padding:4px 16px;border:1px solid #c99a3f;border-radius:8px;background:#4a0a10;color:#fbe3a6;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
@@ -58,8 +58,11 @@ const lin=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const tine=(k,v)=>{try{if(v===undefined)return localStorage.getItem('carte-'+k);localStorage.setItem('carte-'+k,v)}catch{return null}};
 let carte,pag=0,lat=0,dublu=false;
 const dinHash=()=>{const m=/^#psalm-(\d+)$/.exec(location.hash);return m?TEXT.findIndex(r=>r.ps===m[1])+1:0};
-// încarcă doar paginile din apropiere
-const incarca=()=>document.querySelectorAll('.foaie img[data-src]').forEach(im=>{if(Math.abs(im.dataset.n-pag)<5){im.src=im.dataset.src;im.removeAttribute('data-src')}});
+// încarcă întâi paginile din apropiere
+const ia=im=>{im.src=im.dataset.src;im.removeAttribute('data-src');return im.decode().catch(()=>{})};
+const incarca=()=>document.querySelectorAll('.foaie img[data-src]').forEach(im=>{if(Math.abs(im.dataset.n-pag)<5)ia(im)});
+// apoi restul, pe rând, ca nicio pagină să nu aștepte când o întorci
+const restul=async()=>{let im;while(im=document.querySelector('.foaie img[data-src]'))await ia(im)};
 const arata=()=>{
   const sf=pag===N-1,cop=pag===0;
   $('muta').style.transform=dublu&&(cop||sf)?`translateX(${cop?-lat/2:lat/2}px)`:'';
@@ -78,7 +81,7 @@ const fa=()=>{
     if(i===0||i===N-1){f.classList.add('tare');f.dataset.density='hard'}
     im.alt=i===0?'Coperta: Rugăciuni Puternice':i===N-1?'Coperta spate':`${TEXT[i-1].t}, Psalmul ${TEXT[i-1].ps}`;
     im.dataset.src=`pagini/${String(i).padStart(2,'0')}.webp`;im.dataset.n=i;f.append(im);d.append(f)}
-  carte=new St.PageFlip(d,{width:lat,height:Math.round(lat*RAP),size:'fixed',showCover:true,usePortrait:true,startPage:pag,maxShadowOpacity:.45,flippingTime:lin?1:850,mobileScrollSupport:false,swipeDistance:20});
+  carte=new St.PageFlip(d,{width:lat,height:Math.round(lat*RAP),size:'fixed',showCover:true,usePortrait:true,startPage:pag,maxShadowOpacity:.45,flippingTime:lin?1:600,useMouseEvents:false});
   carte.loadFromHTML(d.querySelectorAll('.foaie'));
   carte.on('flip',e=>{pag=e.data;arata();const h=pag>0&&pag<N-1?'#psalm-'+TEXT[pag-1].ps:'#coperta';if(location.hash!==h)history.replaceState(null,'',h)});
   carte.on('changeState',e=>{if(e.data==='flipping')fosnet()});
@@ -92,8 +95,17 @@ const fosnet=()=>{if(!cuSunet)return;try{ac??=new AudioContext;ac.resume();const
 const scrieSunet=()=>{$('sunet').textContent='Sunet: '+(cuSunet?'da':'nu');$('sunet').setAttribute('aria-pressed',cuSunet)};
 $('sunet').onclick=()=>{cuSunet=!cuSunet;tine('sunet',cuSunet?'da':'nu');scrieSunet();fosnet()};scrieSunet();
 const la=p=>{pag=p;incarca();carte.turnToPage(p);pag=p;arata()};
-$('inainte').onclick=()=>carte.flipNext();$('inapoi').onclick=()=>carte.flipPrev();
-addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.key==='ArrowRight')carte.flipNext();if(e.key==='ArrowLeft')carte.flipPrev()});
+const inainte=()=>{if(pag<N-1)carte.flipNext()},inapoi=()=>{if(pag>0)carte.flipPrev()};
+$('inainte').onclick=inainte;$('inapoi').onclick=inapoi;
+// degetul sau mouse-ul: pagina pornește de la câțiva pixeli de glisare; o atingere simplă o întoarce și ea
+{const sc=$('scena'),vv=window.visualViewport,marit=()=>vv&&vv.scale>1.05;let g=null;
+vv?.addEventListener('resize',()=>{sc.style.touchAction=marit()?'auto':''});
+sc.addEventListener('pointerdown',e=>{if(!e.isPrimary){g=null;return}if(e.button||marit())return;g={x:e.clientX,y:e.clientY}});
+addEventListener('pointermove',e=>{if(!g||!e.isPrimary)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)){g=null;dx<0?inainte():inapoi()}});
+addEventListener('pointerup',e=>{if(!g||!e.isPrimary)return;const mic=Math.hypot(e.clientX-g.x,e.clientY-g.y)<12,r=sc.getBoundingClientRect(),f=(e.clientX-r.left)/r.width;g=null;if(!mic)return;
+  pag===0?inainte():pag===N-1||f<(dublu?.5:.35)?inapoi():inainte()});
+addEventListener('pointercancel',()=>{g=null})}
+addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.key==='ArrowRight')inainte();if(e.key==='ArrowLeft')inapoi()});
 // cuprins
 TEXT.forEach((r,i)=>{const li=document.createElement('li'),b=document.createElement('button'),s=document.createElement('small');b.textContent=`${i+1}. ${r.t}`;s.textContent='Psalmul '+r.ps;b.append(s);b.onclick=()=>{$('cuprins').close();la(i+1)};li.append(b);$('lista').append(li)});
 $('bcuprins').onclick=()=>$('cuprins').showModal();
@@ -108,7 +120,7 @@ $('bciteste').onclick=()=>{const a=dublu?(pag%2?pag:pag-1):pag;$('text').textCon
 let m=+tine('marime')||21;const pune=d=>{m=Math.min(36,Math.max(17,m+d));document.documentElement.style.setProperty('--t',m+'px');tine('marime',m)};pune(0);
 $('mic').onclick=()=>pune(-2);$('mare').onclick=()=>pune(2);
 if(!/claude/.test(location.hostname))$('pdf').hidden=false;
-pag=Math.max(0,dinHash());fa();
+pag=Math.max(0,dinHash());fa();setTimeout(restul,1500);
 addEventListener('hashchange',()=>{const p=dinHash();if(p>0&&p!==pag)la(p)});
 let tr,uW=innerWidth,uH=innerHeight;addEventListener('resize',()=>{clearTimeout(tr);tr=setTimeout(()=>{if(innerWidth!==uW||Math.abs(innerHeight-uH)>40){uW=innerWidth;uH=innerHeight;fa()}},200)});
 }
