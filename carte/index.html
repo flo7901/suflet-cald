@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Rugăciuni Puternice</title>
+<meta name="claude:search" content="Carte digitală creștină în română, care se răsfoiește ca o carte adevărată: copertă vișinie cu litere aurii, 20 de pagini A4 pe pergament și copertă spate. Fiecare pagină are o rugăciune inspirată dintr-un Psalm. Are cuprins, text mare pentru citit și sunet de foaie. Flipbook, carte de rugăciuni, ebook.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Kalam;src:url(fonturi/kalam-latin-ext-700-normal.woff2);unicode-range:U+100-2FF,U+1E00-1EFF;font-display:swap}
+@font-face{font-family:Kalam;src:url(fonturi/kalam-latin-700-normal.woff2);unicode-range:U+0-FF,U+2000-206F;font-display:swap}
+:root{--aur:#f0cd7c;--vin:#aa1818;--maro:#5c3a1a;--hartie:#f5e9cb;--t:21px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{color-scheme:dark;background:radial-gradient(ellipse at 50% 38%,#7a5433,#3d2616 62%,#24150b) #3d2616;color:#fbeecb;font:17px/1.4 Kalam,"Comic Sans MS",cursive;display:flex;flex-direction:column;overflow:hidden}
+#scena{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;padding:12px;touch-action:pan-y}
+#muta{transition:transform .7s ease;filter:drop-shadow(0 14px 18px #0009)}
+#muta>div{margin:auto}
+.foaie{background:var(--hartie);overflow:hidden}.foaie img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.tare{background:#4a0a10}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 12px 14px}
+button,nav a{font:inherit;min-height:44px;padding:4px 16px;border:1px solid #c99a3f;border-radius:8px;background:#4a0a10;color:#fbe3a6;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button:hover,nav a:hover{background:#6c1019}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #ffe45c;outline-offset:2px}
+#loc{flex-basis:100%;text-align:center;margin:0}
+dialog{width:min(720px,100%);max-width:100%;max-height:100%;height:100%;margin:0 auto;border:0;padding:0;background:var(--hartie);color:var(--maro);color-scheme:light}
+dialog::backdrop{background:#1a0e07cc}
+.sus{position:sticky;top:0;display:flex;gap:8px;justify-content:flex-end;padding:10px 16px;background:var(--hartie);border-bottom:2px solid #b8862b}
+.sus strong{margin-right:auto;align-self:center;font-size:19px}
+ol{list-style:none;margin:0;padding:8px 16px 24px}li button{width:100%;background:none;border:0;border-bottom:1px solid #d3b577;border-radius:0;color:var(--maro);justify-content:space-between;gap:12px;text-align:left;padding:8px 4px}li button:hover{background:#ead7a8}li small{font-size:15px;color:#7d5512;flex:none}
+#text{padding:8px clamp(18px,5vw,44px) 40px;font-size:var(--t);line-height:1.5}
+#text h2{color:var(--vin);line-height:1.15;margin:.5em 0 .6em;font-size:1.45em}
+#text blockquote{margin:0 0 1em;padding:.5em 0;border-block:2px solid #b8862b}#text cite{display:block;font-style:normal;color:#7d5512;font-size:.85em}
+#text p{margin:0 0 .9em}.b{color:#183a7a}.r{color:var(--vin)}.g{color:#1e6e3a}.v{color:#6a2a8a}.y span{background:#ffe45c;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:0 .2em}
+#text .amin{color:#c01414;font-size:1.7em;text-align:center;margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:600px){nav{gap:6px;padding-inline:8px}button,nav a{padding-inline:11px;font-size:16px}#scena{padding:8px}}
+@media(max-height:480px){#loc{flex-basis:auto;align-self:center}nav{padding:4px 8px 6px}#scena{padding:6px}}
+@media(prefers-reduced-motion:reduce){#muta{transition:none}}
+</style>
+</head>
+<body>
+<h1 class="sr">Rugăciuni Puternice, 20 de rugăciuni inspirate din Psalmi</h1>
+<div id="scena"><div id="muta"><img id="inceput" src="pagini/00.webp" alt="Coperta cărții Rugăciuni Puternice" style="display:block;max-width:86vw;max-height:72vh"></div></div>
+<nav aria-label="Răsfoire">
+<p id="loc" aria-live="polite">Atinge coperta ca să deschizi cartea</p>
+<button id="inapoi">Înapoi</button><button id="inainte">Înainte</button>
+<button id="bcuprins">Cuprins</button><button id="bciteste">Text mare</button>
+<button id="sunet" aria-pressed="true">Sunet: da</button><a id="pdf" href="rugaciuni-puternice.pdf" hidden>PDF</a>
+</nav>
+<dialog id="cuprins" aria-label="Cuprins"><div class="sus"><strong>Cuprins</strong><button data-inchide>Închide</button></div><ol id="lista"></ol></dialog>
+<dialog id="citeste" aria-label="Text mare"><div class="sus"><button id="mic" aria-label="Micșorează textul">A−</button><button id="mare" aria-label="Mărește textul">A+</button><button data-inchide>Închide</button></div><article id="text"></article></dialog>
+<script src="page-flip.js"></script>
+<script src="text.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),N=TEXT.length+2,RAP=1123/794;
+const lin=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const tine=(k,v)=>{try{if(v===undefined)return localStorage.getItem('carte-'+k);localStorage.setItem('carte-'+k,v)}catch{return null}};
+let carte,pag=0,lat=0,dublu=false;
+const dinHash=()=>{const m=/^#psalm-(\d+)$/.exec(location.hash);return m?TEXT.findIndex(r=>r.ps===m[1])+1:0};
+// încarcă doar paginile din apropiere
+const incarca=()=>document.querySelectorAll('.foaie img[data-src]').forEach(im=>{if(Math.abs(im.dataset.n-pag)<5){im.src=im.dataset.src;im.removeAttribute('data-src')}});
+const arata=()=>{
+  const sf=pag===N-1,cop=pag===0;
+  $('muta').style.transform=dublu&&(cop||sf)?`translateX(${cop?-lat/2:lat/2}px)`:'';
+  const a=dublu&&!cop&&!sf?(pag%2?pag:pag-1):pag;
+  $('loc').textContent=cop?'Atinge coperta ca să deschizi cartea':sf?'Sfârșit':dublu?`Paginile ${a} și ${a+1} din ${N-2}`:`Pagina ${a} din ${N-2}: ${TEXT[a-1].t}`;
+  $('inapoi').disabled=cop;$('inainte').disabled=sf;$('bciteste').disabled=cop||sf;
+  incarca();
+};
+const fa=()=>{
+  const s=$('scena'),cs=getComputedStyle(s),W=s.clientWidth-2*parseFloat(cs.paddingLeft),H=s.clientHeight-2*parseFloat(cs.paddingTop);
+  dublu=W/H>1.05&&W>520;
+  lat=Math.max(120,Math.floor(Math.min(H/RAP,dublu?W/2:W)));
+  carte?.destroy();$('muta').textContent='';
+  const d=document.createElement('div');$('muta').append(d);$('muta').style.width=(dublu?2*lat:lat)+'px';
+  for(let i=0;i<N;i++){const f=document.createElement('div'),im=new Image;f.className='foaie';
+    if(i===0||i===N-1){f.classList.add('tare');f.dataset.density='hard'}
+    im.alt=i===0?'Coperta: Rugăciuni Puternice':i===N-1?'Coperta spate':`${TEXT[i-1].t}, Psalmul ${TEXT[i-1].ps}`;
+    im.dataset.src=`pagini/${String(i).padStart(2,'0')}.webp`;im.dataset.n=i;f.append(im);d.append(f)}
+  carte=new St.PageFlip(d,{width:lat,height:Math.round(lat*RAP),size:'fixed',showCover:true,usePortrait:true,startPage:pag,maxShadowOpacity:.45,flippingTime:lin?1:850,mobileScrollSupport:false,swipeDistance:20});
+  carte.loadFromHTML(d.querySelectorAll('.foaie'));
+  carte.on('flip',e=>{pag=e.data;arata();const h=pag>0&&pag<N-1?'#psalm-'+TEXT[pag-1].ps:'#coperta';if(location.hash!==h)history.replaceState(null,'',h)});
+  carte.on('changeState',e=>{if(e.data==='flipping')fosnet()});
+  arata();
+};
+// foșnet de hârtie, făcut din zgomot filtrat
+let ac,cuSunet=tine('sunet')!=='nu';
+const fosnet=()=>{if(!cuSunet)return;try{ac??=new AudioContext;ac.resume();const n=ac.sampleRate*.5|0,b=ac.createBuffer(1,n,ac.sampleRate),c=b.getChannelData(0);
+  for(let i=0;i<n;i++){const t=i/n;c[i]=(Math.random()*2-1)*Math.sin(Math.PI*t)**2*(.5+.5*Math.sin(t*38+Math.sin(t*91)*2))}
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=2600;f.Q.value=.6;g.gain.value=.16;s.connect(f).connect(g).connect(ac.destination);s.start()}catch{}};
+const scrieSunet=()=>{$('sunet').textContent='Sunet: '+(cuSunet?'da':'nu');$('sunet').setAttribute('aria-pressed',cuSunet)};
+$('sunet').onclick=()=>{cuSunet=!cuSunet;tine('sunet',cuSunet?'da':'nu');scrieSunet();fosnet()};scrieSunet();
+const la=p=>{pag=p;incarca();carte.turnToPage(p);pag=p;arata()};
+$('inainte').onclick=()=>carte.flipNext();$('inapoi').onclick=()=>carte.flipPrev();
+addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.key==='ArrowRight')carte.flipNext();if(e.key==='ArrowLeft')carte.flipPrev()});
+// cuprins
+TEXT.forEach((r,i)=>{const li=document.createElement('li'),b=document.createElement('button'),s=document.createElement('small');b.textContent=`${i+1}. ${r.t}`;s.textContent='Psalmul '+r.ps;b.append(s);b.onclick=()=>{$('cuprins').close();la(i+1)};li.append(b);$('lista').append(li)});
+$('bcuprins').onclick=()=>$('cuprins').showModal();
+document.querySelectorAll('[data-inchide]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.querySelectorAll('dialog').forEach(d=>d.onclick=e=>{if(e.target===d)d.close()});
+// text mare: o pagină pe telefon, ambele pagini când cartea e deschisă
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;e.textContent=x;return e};
+$('bciteste').onclick=()=>{const a=dublu?(pag%2?pag:pag-1):pag;$('text').textContent='';
+  for(const r of TEXT.slice(a-1,dublu?a+1:a)){const q=el('blockquote','',`„${r.v[1]}”`);q.append(el('cite','','Psalmul '+r.v[0]));$('text').append(el('h2','',r.t),q);
+    for(const[c,t]of r.p){const p=el('p',c,'');p.append(el('span','',t));$('text').append(p)}$('text').append(el('p','amin','AMIN'))}
+  $('citeste').showModal();$('citeste').scrollTop=0};
+let m=+tine('marime')||21;const pune=d=>{m=Math.min(36,Math.max(17,m+d));document.documentElement.style.setProperty('--t',m+'px');tine('marime',m)};pune(0);
+$('mic').onclick=()=>pune(-2);$('mare').onclick=()=>pune(2);
+if(!/claude/.test(location.hostname))$('pdf').hidden=false;
+pag=Math.max(0,dinHash());fa();
+addEventListener('hashchange',()=>{const p=dinHash();if(p>0&&p!==pag)la(p)});
+let tr,uW=innerWidth,uH=innerHeight;addEventListener('resize',()=>{clearTimeout(tr);tr=setTimeout(()=>{if(innerWidth!==uW||Math.abs(innerHeight-uH)>40){uW=innerWidth;uH=innerHeight;fa()}},200)});
+}
+</script>
+</body>
+</html>
