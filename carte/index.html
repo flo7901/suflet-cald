@@ -16,7 +16,7 @@ body{color-scheme:dark;background:radial-gradient(ellipse at 50% 38%,#7a5433,#3d
 #muta{transition:transform .5s ease}
 #muta>div{margin:auto}
 .foaie{background:var(--hartie);overflow:hidden;box-shadow:0 10px 16px -4px #0009}.foaie img{display:block;width:100%;height:100%;user-select:none;-webkit-user-drag:none;pointer-events:none}
-.tare{background:#4a0a10}
+.tare{background:#4a0a10}.spate{background:linear-gradient(90deg,#e6d3a8,#f5e9cb 30%,#ead9b0)}.spate img{opacity:.13;transform:scaleX(-1)}
 nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 12px 14px}
 button,nav a{font:inherit;min-height:44px;padding:4px 16px;border:1px solid #c99a3f;border-radius:8px;background:#4a0a10;color:#fbe3a6;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 button:hover,nav a:hover{background:#6c1019}button:disabled{opacity:.4;cursor:default}
@@ -54,7 +54,6 @@ ol{list-style:none;margin:0;padding:8px 16px 24px}li button{width:100%;backgroun
 <script>
 {
 const $=i=>document.getElementById(i),N=TEXT.length+2,RAP=1123/794;
-const lin=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const tine=(k,v)=>{try{if(v===undefined)return localStorage.getItem('carte-'+k);localStorage.setItem('carte-'+k,v)}catch{return null}};
 let carte,pag=0,lat=0,dublu=false;
 const dinHash=()=>{const m=/^#psalm-(\d+)$/.exec(location.hash);return m?TEXT.findIndex(r=>r.ps===m[1])+1:0};
@@ -81,15 +80,18 @@ const fa=()=>{
     if(i===0||i===N-1){f.classList.add('tare');f.dataset.density='hard'}
     im.alt=i===0?'Coperta: Rugăciuni Puternice':i===N-1?'Coperta spate':`${TEXT[i-1].t}, Psalmul ${TEXT[i-1].ps}`;
     im.dataset.src=`pagini/${String(i).padStart(2,'0')}.webp`;im.dataset.n=i;f.append(im);d.append(f)}
-  carte=new St.PageFlip(d,{width:lat,height:Math.round(lat*RAP),size:'fixed',showCover:true,usePortrait:true,startPage:pag,maxShadowOpacity:.45,flippingTime:lin?1:600,useMouseEvents:false});
+  // foaia se întoarce vizibil și când telefonul are animațiile reduse: o pornește cititorul, la fiecare atingere
+  carte=new St.PageFlip(d,{width:lat,height:Math.round(lat*RAP),size:'fixed',showCover:true,usePortrait:true,startPage:pag,maxShadowOpacity:.45,flippingTime:1100*1000/Math.min(1000,2*lat),useMouseEvents:false});
   carte.loadFromHTML(d.querySelectorAll('.foaie'));
+  // pe telefon biblioteca face o copie a paginii pentru spatele foii: o arătăm ca pergament, cu scrisul abia străveziu
+  new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>n.classList?.contains('foaie')&&n.classList.add('spate')))).observe(d.querySelector('.stf__block'),{childList:true});
   carte.on('flip',e=>{pag=e.data;arata();const h=pag>0&&pag<N-1?'#psalm-'+TEXT[pag-1].ps:'#coperta';if(location.hash!==h)history.replaceState(null,'',h)});
   carte.on('changeState',e=>{if(e.data==='flipping')fosnet()});
   arata();
 };
 // foșnet de hârtie, făcut din zgomot filtrat
 let ac,cuSunet=tine('sunet')!=='nu';
-const fosnet=()=>{if(!cuSunet)return;try{ac??=new AudioContext;ac.resume();const n=ac.sampleRate*.5|0,b=ac.createBuffer(1,n,ac.sampleRate),c=b.getChannelData(0);
+const fosnet=()=>{if(!cuSunet)return;try{ac??=new AudioContext;ac.resume();const n=ac.sampleRate*.8|0,b=ac.createBuffer(1,n,ac.sampleRate),c=b.getChannelData(0);
   for(let i=0;i<n;i++){const t=i/n;c[i]=(Math.random()*2-1)*Math.sin(Math.PI*t)**2*(.5+.5*Math.sin(t*38+Math.sin(t*91)*2))}
   const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=2600;f.Q.value=.6;g.gain.value=.16;s.connect(f).connect(g).connect(ac.destination);s.start()}catch{}};
 const scrieSunet=()=>{$('sunet').textContent='Sunet: '+(cuSunet?'da':'nu');$('sunet').setAttribute('aria-pressed',cuSunet)};
